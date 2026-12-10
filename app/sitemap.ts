@@ -1,6 +1,5 @@
 import type { MetadataRoute } from "next";
-import { nav } from "@/components/SiteHeader";
-import { site } from "@/content/site";
+import { nav, site } from "@/content/site";
 
 export const dynamic = "force-static";
 

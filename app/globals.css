@@ -1,72 +1,72 @@
 @import "tailwindcss";
 
-:root {
-  --background: #f7f9fb;
-  --foreground: #14202b;
-  --muted: #566573;
-  --line: #d6dee5;
-  --accent: #1d5f8f;
-  --accent-soft: #e3eef6;
-  --card: #ffffff;
-
-  --texture-glow: rgb(29 95 143 / 0.09);
-  --texture-grain-opacity: 0.045;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0b1219;
-    --foreground: #e4ebf1;
-    --muted: #96a5b3;
-    --line: #22303c;
-    --accent: #6cb4e4;
-    --accent-soft: #13222e;
-    --card: #111b24;
-
-    --texture-glow: rgb(108 180 228 / 0.09);
-    --texture-grain-opacity: 0.06;
-  }
-}
-
+/*
+ * Blue Lake brand tokens (Branding Guidelines v1.1, §09–§14).
+ * Navy leads, blues support, white provides space (~60 white/mist, 30 navy, 10 blue).
+ * Light theme only: the guide defines no dark mode.
+ */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-muted: var(--muted);
-  --color-line: var(--line);
-  --color-accent: var(--accent);
-  --color-accent-soft: var(--accent-soft);
-  --color-card: var(--card);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-midnight: #0b1a33;
+  --color-navy: #13294b;
+  --color-royal: #1f4e8c;
+  --color-steel: #4a6fa5;
+  --color-body: #2e3a4f;
+  --color-muted: #5b6b82;
+  --color-slate: #7d95b8;
+  --color-pale: #c9d6e8;
+  --color-mist: #eef2f8;
+  --color-positive: #2f8f6b;
+  --color-negative: #a62b2b;
+
+  /* EB Garamond for everything; Georgia is the brand's web fallback. */
+  --font-serif: var(--font-eb-garamond), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-serif);
 }
 
-/* Grow the type scale smoothly above 1920px wide; nothing changes below that. */
 html {
+  /* Grow the whole scale smoothly above 1920px wide; nothing changes below that. */
   font-size: clamp(1rem, 1rem + (100vw - 1920px) * 0.004, 1.5rem);
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 6rem;
 }
 
 body {
-  position: relative;
-  isolation: isolate;
-  background:
-    radial-gradient(ellipse 80% 50% at 50% -10%, var(--texture-glow), transparent 70%) fixed,
-    var(--background);
-  color: var(--foreground);
+  background: #fff;
+  color: var(--color-body);
+  font-family: var(--font-serif);
+  font-size: 1.125rem; /* 18px body */
+  line-height: 1.4;
+  font-feature-settings: "kern", "liga";
 }
 
-/* Fixed film grain behind all content. */
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: var(--texture-grain-opacity);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+/* Lining, tabular figures for numbers in tables and stat rows. */
+.figures {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Section label: 600 weight, caps, +20% tracking, Royal Blue. */
+.label {
+  font-weight: 600;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-royal);
+}
+
+/* Double rule: two 64px Slate Blue lines (layout order: logo, double rule, headline). */
+.double-rule {
+  width: 4rem;
+  height: 5px;
+  border-top: 1px solid var(--color-slate);
+  border-bottom: 1px solid var(--color-slate);
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--color-royal);
   outline-offset: 3px;
-  border-radius: 2px;
+}
+
+.on-dark :focus-visible {
+  outline-color: var(--color-pale);
 }
