@@ -1,0 +1,145 @@
+name: Terraform plan
+
+# Plan-only. Runs on every push to a non-main branch that touches infrastructure,
+# when a PR is opened/reopened, on demand, and as the first stage of
+# "Terraform apply" (workflow_call). When the branch has an open PR, the plan is
+# posted as a single PR comment that's updated on every run.
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - "infrastructure/**"
+      - ".github/workflows/terraform-*.yml"
+      - ".github/scripts/render-plan-report.sh"
+  # Only open/reopen: later pushes to the branch are covered by `push` above.
+  pull_request:
+    types: [opened, reopened]
+    paths:
+      - "infrastructure/**"
+      - ".github/workflows/terraform-*.yml"
+      - ".github/scripts/render-plan-report.sh"
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      upload_plan:
+        description: Upload the saved plan as an artifact for a later apply job.
+        type: boolean
+        default: false
+    outputs:
+      has_changes:
+        description: "'true' when the plan contains changes."
+        value: ${{ jobs.plan.outputs.has_changes }}
+
+permissions:
+  contents: read
+  id-token: write # OIDC token for AWS
+  pull-requests: write # plan comment
+
+env:
+  AWS_REGION: us-east-1
+  TF_VERSION: 1.17.3
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  # JSON list, e.g. ["you@example.com"]. Unset = no budget (matches local default).
+  TF_VAR_budget_alert_emails: ${{ vars.BUDGET_ALERT_EMAILS || '[]' }}
+  PLAN_ROLE_ARN: arn:aws:iam::022835431222:role/bluelakemanagement-com-github-terraform-plan
+
+jobs:
+  plan:
+    name: Plan (prod)
+    # Fork PRs get no OIDC token or write access; skip them rather than fail.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: terraform-plan-${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: true
+    outputs:
+      has_changes: ${{ steps.plan.outputs.has_changes }}
+    defaults:
+      run:
+        working-directory: infrastructure/prod
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - name: Format check
+        run: terraform fmt -check -recursive ..
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ env.PLAN_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Init
+        run: terraform init
+
+      - name: Validate
+        run: terraform validate
+
+      - name: Plan
+        id: plan
+        run: |
+          set +e
+          terraform plan -lock-timeout=5m -no-color -detailed-exitcode -out=tfplan > plan.log 2>&1
+          code=$?
+          set -e
+          cat plan.log
+          case "$code" in
+            0) echo "has_changes=false" >> "$GITHUB_OUTPUT" ;;
+            2) echo "has_changes=true" >> "$GITHUB_OUTPUT" ;;
+            *) exit "$code" ;;
+          esac
+
+      - name: Render report
+        if: always()
+        env:
+          HEAD_REF: ${{ github.head_ref || github.ref_name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          "$GITHUB_WORKSPACE/.github/scripts/render-plan-report.sh" plan.log "${{ steps.plan.outcome }}" > report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+
+      # Posts on the branch's open PR, editing the previous plan comment if there is one.
+      - name: Comment on pull request
+        if: always() && (github.event_name == 'pull_request' || github.ref_name != 'main')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            pr="$PR_NUMBER"
+          else
+            pr="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open \
+              --json number --jq '.[0].number // empty')"
+          fi
+          if [[ -z "$pr" ]]; then
+            echo "No open PR for $BRANCH; skipping comment."
+            exit 0
+          fi
+          marker='<!-- terraform-plan:prod -->'
+          comment_id="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$pr/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -1)"
+          if [[ -n "$comment_id" ]]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id" -F body=@report.md > /dev/null
+            echo "Updated plan comment on PR #$pr"
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$pr/comments" -F body=@report.md > /dev/null
+            echo "Posted plan comment on PR #$pr"
+          fi
+
+      - name: Upload plan
+        if: inputs.upload_plan && steps.plan.outputs.has_changes == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: tfplan-prod
+          path: infrastructure/prod/tfplan
+          retention-days: 1
+          if-no-files-found: error
