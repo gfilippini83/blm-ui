@@ -16,7 +16,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SITE_DOMAIN="${SITE_DOMAIN:-bluelakemanagement.com}"
+SITE_DOMAIN="${SITE_DOMAIN:-blulakemgmt.com}"
 ACCOUNT_ID="${ACCOUNT_ID:-022835431222}"
 NAME="${SITE_DOMAIN//./-}"
 SITE_BUCKET="${SITE_BUCKET:-$NAME-site-$ACCOUNT_ID}"

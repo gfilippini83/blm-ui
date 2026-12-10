@@ -2,10 +2,10 @@
 // replace it with real Blue Lake Management content before launch.
 
 export const site = {
-  url: "https://bluelakemanagement.com",
+  url: "https://blulakemgmt.com",
   name: "Blue Lake Management",
   shortName: "Blue Lake",
-  email: "hello@bluelakemanagement.com", // forwarded by ImprovMX
+  email: "hello@blulakemgmt.com", // forwarded by ImprovMX
   repo: "https://github.com/gfilippini83/blm-ui",
 };
 

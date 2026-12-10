@@ -64,17 +64,32 @@ aws s3api put-public-access-block --bucket $B --public-access-block-configuratio
 
 ### 2. Domain registration
 
-`manage_registered_domain_ns = true` expects the `bluelakemanagement.com`
-registration in this account.
+`blulakemgmt.com` is registered with Route 53 **in this account**, so
+`manage_registered_domain_ns = true` lets Terraform point the registration at
+the zone it creates. No transfer is needed.
 
-- **Registered in another AWS account** (e.g. management): Route 53 → Domains →
-  Registered domains → `bluelakemanagement.com` → Actions → *Transfer to another
-  AWS account* → `022835431222`. Then, within 3 days, as `blm-prod`:
-  `aws route53domains accept-domain-transfer-from-another-aws-account --region us-east-1 --domain-name bluelakemanagement.com --password '<password>'`
-- **Registered outside AWS**: set `manage_registered_domain_ns = false`, and after
-  step (a) below set the registrar's name servers to `terraform output name_servers`.
+Wait until the registration has finished:
 
-Check: `aws route53domains list-domains --region us-east-1` lists the domain.
+```bash
+aws route53domains list-operations --region us-east-1 \
+  --query 'Operations[?DomainName==`blulakemgmt.com`].[Type,Status]' --output text
+# REGISTER_DOMAIN  SUCCESSFUL
+```
+
+Registering creates a hosted zone, and the registration already points at it.
+`prod/imports.tf` adopts that zone instead of creating a second one, so nothing has to be
+re-delegated. (Use an `import` block, not `terraform import`: the CLI command fails on the
+certificate's validation records, whose names aren't known until apply.)
+
+```bash
+ZONE=$(aws route53 list-hosted-zones-by-name --dns-name blulakemgmt.com \
+  --query 'HostedZones[?Name==`blulakemgmt.com.`].Id' --output text | cut -d/ -f3)
+terraform -chdir=infrastructure/prod init
+terraform -chdir=infrastructure/prod plan   # prod/imports.tf adopts "$ZONE"
+```
+
+With the zone imported and already delegated, the first apply can be a single
+`terraform apply`; the staged apply below is only needed when Terraform creates a new zone.
 
 ## First apply (staged)
 
@@ -87,7 +102,7 @@ terraform init
 terraform apply -target=module.dns
 
 # b) Wait for delegation (minutes, occasionally hours):
-dig NS bluelakemanagement.com +short   # should list the 4 awsdns servers from `terraform output name_servers`
+dig NS blulakemgmt.com +short   # should list the 4 awsdns servers from `terraform output name_servers`
 
 # c) Everything else. ACM validation completes once (b) is true.
 terraform apply
@@ -101,7 +116,7 @@ Terraform publishes the DNS; the two services need a few clicks.
 
 **Receiving (ImprovMX)**
 
-1. Add `bluelakemanagement.com` at [improvmx.com](https://improvmx.com) and
+1. Add `blulakemgmt.com` at [improvmx.com](https://improvmx.com) and
    create aliases (e.g. `hello@` and a catch-all `*`) that forward to your inbox.
 2. ImprovMX checks the MX and SPF records Terraform created; it turns green once
    DNS has propagated.
@@ -109,13 +124,13 @@ Terraform publishes the DNS; the two services need a few clicks.
 **Sending (SES)**
 
 1. SES verifies the domain on its own once the DKIM CNAMEs resolve
-   (SES console → Identities → `bluelakemanagement.com` → *Verified*).
+   (SES console → Identities → `blulakemgmt.com` → *Verified*).
 2. New accounts are in the SES **sandbox** (verified recipients only, 200/day).
    Request production access: SES console → Account dashboard → *Request production access*.
 3. SMTP credentials (kept out of Terraform so no secret lands in state):
    SES console → SMTP settings → *Create SMTP credentials*. Store them in your
    password manager.
-4. Gmail → Settings → Accounts → *Send mail as* → add `hello@bluelakemanagement.com`,
+4. Gmail → Settings → Accounts → *Send mail as* → add `hello@blulakemgmt.com`,
    SMTP server `terraform output ses_smtp_endpoint`, port 587, TLS, with the SMTP
    credentials. Gmail's confirmation email arrives through ImprovMX.
 5. Send a test to a Gmail address and check *Show original*: SPF, DKIM and DMARC

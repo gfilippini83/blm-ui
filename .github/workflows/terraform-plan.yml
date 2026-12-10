@@ -42,7 +42,7 @@ env:
   TF_INPUT: "false"
   # JSON list, e.g. ["you@example.com"]. Unset = no budget (matches local default).
   TF_VAR_budget_alert_emails: ${{ vars.BUDGET_ALERT_EMAILS || '[]' }}
-  PLAN_ROLE_ARN: arn:aws:iam::022835431222:role/bluelakemanagement-com-github-terraform-plan
+  PLAN_ROLE_ARN: arn:aws:iam::022835431222:role/blulakemgmt-com-github-terraform-plan
 
 jobs:
   plan:

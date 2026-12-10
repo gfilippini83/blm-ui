@@ -4,11 +4,12 @@
 account_id  = "022835431222"
 region      = "us-east-1"
 environment = "prod"
-domain_name = "bluelakemanagement.com"
+domain_name = "blulakemgmt.com"
 price_class = "PriceClass_100"
 
-# The registration has been transferred into this account (see infrastructure/README.md).
-# Set false if the domain is registered elsewhere and delegate to `terraform output name_servers`.
+# The domain is registered with Route 53 in this account, so Terraform points the
+# registration at its zone. Set false if it is registered elsewhere and delegate to
+# `terraform output name_servers` by hand.
 manage_registered_domain_ns = true
 
 # Email: ImprovMX receives and forwards; SES sends (e.g. Gmail "Send mail as"
@@ -26,11 +27,10 @@ create_github_oidc_provider = true
 github_repo                 = "gfilippini83/blm-ui"
 # Repos created after 2026-07-15 get immutable, ID-based OIDC subjects:
 #   repo:<owner>@<owner_id>/<repo>@<repo_id>:...
-# TODO: once github.com/gfilippini83/blm-ui exists, set github_repository_id
-# (GET /repos/gfilippini83/blm-ui -> id). Until then the roles trust the classic
-# name-based subject, which a new repo does not present.
+# Pinning the IDs also means a deleted-and-recreated repo with the same name
+# can't inherit these roles.
 github_owner_id           = "38674373"
-github_repository_id      = ""
+github_repository_id      = "1491688833"
 github_deploy_environment = "prod"
 github_infra_environment  = "prod-infra"
 

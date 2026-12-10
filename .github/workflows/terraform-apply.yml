@@ -29,7 +29,7 @@ env:
   TF_VERSION: 1.17.3
   TF_IN_AUTOMATION: "true"
   TF_INPUT: "false"
-  APPLY_ROLE_ARN: arn:aws:iam::022835431222:role/bluelakemanagement-com-github-terraform-apply
+  APPLY_ROLE_ARN: arn:aws:iam::022835431222:role/blulakemgmt-com-github-terraform-apply
 
 jobs:
   plan:
