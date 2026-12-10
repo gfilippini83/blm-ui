@@ -3,6 +3,11 @@ output "name_servers" {
   value       = module.dns.name_servers
 }
 
+output "zone_id" {
+  description = "Hosted zone managed by Terraform (keep this one; delete any auto-created duplicate)."
+  value       = module.dns.zone_id
+}
+
 output "bucket_name" {
   description = "Site bucket (deploy target)."
   value       = module.site_bucket.bucket_id

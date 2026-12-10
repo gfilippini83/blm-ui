@@ -35,7 +35,7 @@ concurrency:
 env:
   AWS_REGION: us-east-1
   NODE_VERSION: "24"
-  DEPLOY_ROLE_ARN: arn:aws:iam::022835431222:role/bluelakemanagement-com-github-site-deploy
+  DEPLOY_ROLE_ARN: arn:aws:iam::022835431222:role/blulakemgmt-com-github-site-deploy
 
 jobs:
   build:
@@ -81,7 +81,7 @@ jobs:
     timeout-minutes: 15
     environment:
       name: prod
-      url: https://bluelakemanagement.com
+      url: https://blulakemgmt.com
     steps:
       - uses: actions/checkout@v7
 
@@ -113,7 +113,7 @@ jobs:
       - name: Job summary
         if: success()
         run: |
-          echo "Live: **${RELEASE_ID:-$ROLLBACK_RELEASE}** at https://bluelakemanagement.com" >> "$GITHUB_STEP_SUMMARY"
+          echo "Live: **${RELEASE_ID:-$ROLLBACK_RELEASE}** at https://blulakemgmt.com" >> "$GITHUB_STEP_SUMMARY"
         env:
           RELEASE_ID: ${{ needs.build.outputs.release_id }}
           ROLLBACK_RELEASE: ${{ inputs.release }}

@@ -1,6 +1,6 @@
 # blm-ui
 
-Marketing site for **Blue Lake Management** at https://bluelakemanagement.com.
+Marketing site for **Blue Lake Management** at https://blulakemgmt.com.
 
 Next.js 16 (App Router) static export + Tailwind 4, served from a private S3
 bucket through CloudFront, with all infrastructure in Terraform. Same
@@ -38,7 +38,7 @@ Pushes to `main` that touch the app build and publish automatically. Locally
 
 ## Email
 
-`hello@bluelakemanagement.com` (or any alias you set up) is received by
+`hello@blulakemgmt.com` (or any alias you set up) is received by
 ImprovMX and forwarded; outbound mail is sent through Amazon SES. DNS for both
 is managed in Terraform; setup steps are in
 [infrastructure/README.md](infrastructure/README.md#email-improvmx-in-ses-out).
